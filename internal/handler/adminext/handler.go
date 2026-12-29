@@ -1,10 +1,13 @@
 package adminext
 
 import (
+	"context"
 	"encoding/json"
+	"errors"
 	"math"
 	"net/http"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/duke-git/lancet/v2/cryptor"
@@ -16,21 +19,30 @@ import (
 	"github.com/ch3nnn/webstack-go/internal/dal/repository"
 	"github.com/ch3nnn/webstack-go/internal/healthcheck"
 	"github.com/ch3nnn/webstack-go/pkg/log"
+	"github.com/ch3nnn/webstack-go/pkg/tools"
 )
 
+type siteIconFetcher interface {
+	FetchSiteIcon(ctx context.Context, rawSiteURL string) (string, error)
+	FetchImageIcon(ctx context.Context, rawImageURL string) (string, error)
+}
+
 type Handler struct {
-	db      *gorm.DB
-	logger  *log.Logger
-	checker *healthcheck.Checker
+	db          *gorm.DB
+	logger      *log.Logger
+	checker     *healthcheck.Checker
+	iconFetcher siteIconFetcher
 }
 
 func NewHandler(db *gorm.DB, logger *log.Logger) *Handler {
-	return &Handler{db: db, logger: logger}
+	return &Handler{db: db, logger: logger, iconFetcher: tools.NewIconFetcher()}
 }
 
 func (h *Handler) SetChecker(c *healthcheck.Checker) {
 	h.checker = c
 }
+
+var errSubmissionConflict = errors.New("submission state changed concurrently")
 
 // normalizePage 规整分页参数，避免 Offset/Limit 出现负数或 0
 func normalizePage(page, pageSize, defaultSize int) (int, int) {
@@ -90,7 +102,7 @@ func (h *Handler) ReviewList(ctx *gin.Context) {
 	}
 
 	v1.HandleSuccess(ctx, v1.AdminReviewListResp{
-		List: list,
+		List:       list,
 		Pagination: v1.SiteLisPagination{Total: total, CurrentPage: page, PerPageCount: pageSize},
 	})
 }
@@ -172,7 +184,7 @@ func (h *Handler) RatingList(ctx *gin.Context) {
 	}
 
 	v1.HandleSuccess(ctx, v1.AdminRatingListResp{
-		List: list,
+		List:       list,
 		Pagination: v1.SiteLisPagination{Total: total, CurrentPage: page, PerPageCount: pageSize},
 	})
 }
@@ -620,48 +632,124 @@ func (h *Handler) SubmissionUpdate(ctx *gin.Context) {
 		return
 	}
 
-	if err := h.db.Transaction(func(tx *gorm.DB) error {
-		updates := map[string]interface{}{
-			"status":     req.Status,
-			"admin_note": req.AdminNote,
+	reqIcon := strings.TrimSpace(req.Icon)
+	providedIcon := ""
+	if reqIcon != "" {
+		switch {
+		case strings.HasPrefix(strings.ToLower(reqIcon), "data:"):
+			if icon, err := tools.DecodeDataURIIcon(reqIcon); err == nil && icon != "" {
+				providedIcon = icon
+			}
+		case isIconURL(reqIcon):
+			if h.iconFetcher != nil {
+				if icon, err := h.iconFetcher.FetchImageIcon(ctx.Request.Context(), reqIcon); err == nil && icon != "" {
+					providedIcon = icon
+				}
+			}
+		default:
+			// 后台回传的 Base64 原样保留
+			providedIcon = req.Icon
 		}
-		if req.Title != "" {
-			updates["title"] = req.Title
-		}
-		if req.URL != "" {
-			updates["url"] = req.URL
-		}
-		if req.Description != "" {
-			updates["description"] = req.Description
-		}
-		if req.Icon != "" {
-			updates["icon"] = req.Icon
-		}
-		if req.CategoryID > 0 {
-			updates["category_id"] = req.CategoryID
-		}
-		if req.Contact != "" {
-			updates["contact"] = req.Contact
-		}
-		if err := tx.Model(&model.StSubmission{}).Where("id = ?", id).Updates(updates).Error; err != nil {
-			return err
-		}
+	}
 
-		// 审核通过后自动创建网站记录
-		if req.Status == "approved" && sub.Status != "approved" {
+	approving := req.Status == "approved" && sub.Status != "approved"
+	fetchedIcon := ""
+	if approving && reqIcon == "" && strings.TrimSpace(sub.Icon) == "" && h.iconFetcher != nil {
+		targetURL := strings.TrimSpace(req.URL)
+		if targetURL == "" {
+			targetURL = sub.URL
+		}
+		// 旧投稿缺少 Logo 时在事务外补抓，避免慢请求占用写事务；抓取失败不阻塞审核。
+		if icon, err := h.iconFetcher.FetchSiteIcon(ctx.Request.Context(), targetURL); err == nil && icon != "" {
+			fetchedIcon = icon
+		}
+	}
+	desiredIcon := providedIcon
+	if desiredIcon == "" {
+		desiredIcon = fetchedIcon
+	}
+
+	updates := map[string]interface{}{
+		"status":     req.Status,
+		"admin_note": req.AdminNote,
+	}
+	if req.Title != "" {
+		updates["title"] = req.Title
+	}
+	if req.URL != "" {
+		updates["url"] = req.URL
+	}
+	if req.Description != "" {
+		updates["description"] = req.Description
+	}
+	if req.CategoryID > 0 {
+		updates["category_id"] = req.CategoryID
+	}
+	if req.Contact != "" {
+		updates["contact"] = req.Contact
+	}
+
+	if !approving {
+		if providedIcon != "" {
+			updates["icon"] = providedIcon
+		}
+		if err := h.db.Model(&model.StSubmission{}).Where("id = ?", id).Updates(updates).Error; err != nil {
+			v1.HandleError(ctx, http.StatusInternalServerError, v1.ErrInternalServer, nil)
+			return
+		}
+		v1.HandleSuccess(ctx, map[string]interface{}{})
+		return
+	}
+
+	origIcon := sub.Icon
+	if err := h.db.Transaction(func(tx *gorm.DB) error {
+		for attempt := 0; attempt < 3; attempt++ {
+			var current model.StSubmission
+			if err := tx.First(&current, id).Error; err != nil {
+				return err
+			}
+			if current.Status == "approved" {
+				// 已被其他请求通过，避免重复创建站点
+				return nil
+			}
+			rowUpdates := make(map[string]interface{}, len(updates)+1)
+			for k, v := range updates {
+				rowUpdates[k] = v
+			}
+			if desiredIcon != "" && current.Icon == origIcon {
+				rowUpdates["icon"] = desiredIcon
+			}
+			expectedStatus := current.Status
+			if attempt == 0 {
+				expectedStatus = sub.Status
+			}
+			res := tx.Model(&model.StSubmission{}).
+				Where("id = ? AND status = ? AND COALESCE(icon, '') = ?", id, expectedStatus, current.Icon).
+				Updates(rowUpdates)
+			if res.Error != nil {
+				return res.Error
+			}
+			if res.RowsAffected == 0 {
+				continue
+			}
 			var latest model.StSubmission
 			if err := tx.First(&latest, id).Error; err != nil {
 				return err
 			}
 			return approveSubmission(tx, &latest)
 		}
-		return nil
+		return errSubmissionConflict
 	}); err != nil {
 		v1.HandleError(ctx, http.StatusInternalServerError, v1.ErrInternalServer, nil)
 		return
 	}
 
 	v1.HandleSuccess(ctx, map[string]interface{}{})
+}
+
+func isIconURL(raw string) bool {
+	lower := strings.ToLower(raw)
+	return strings.HasPrefix(lower, "//") || strings.Contains(lower, "://") || strings.HasPrefix(lower, "http:") || strings.HasPrefix(lower, "https:")
 }
 
 // approveSubmission 将已通过的投稿同步为正式站点记录
@@ -1035,7 +1123,7 @@ func (h *Handler) AdList(ctx *gin.Context) {
 	}
 
 	v1.HandleSuccess(ctx, v1.AdListResp{
-		List: list,
+		List:       list,
 		Pagination: v1.SiteLisPagination{Total: total, CurrentPage: page, PerPageCount: pageSize},
 	})
 }

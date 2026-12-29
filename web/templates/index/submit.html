@@ -15,6 +15,7 @@
         .form-group input, .form-group textarea, .form-group select { width: 100%; height: 44px; border: 1px solid var(--border); border-radius: var(--radius-md); padding: 0 14px; font-size: 15px; background: var(--bg-input); color: var(--text-primary); transition: all var(--transition-fast); font-family: var(--font-sans); }
         .form-group textarea { height: 80px; padding: 10px 14px; resize: vertical; }
         .form-group input:focus, .form-group textarea:focus, .form-group select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 4px var(--accent-light); }
+        .form-group .form-hint { margin-top: 6px; font-size: 12px; line-height: 1.5; color: var(--text-tertiary); }
         .auth-card .btn { width: 100%; height: 44px; font-size: 15px; }
         .msg { padding: 10px 14px; border-radius: var(--radius-sm); font-size: 13px; margin-bottom: 16px; display: none; }
         .msg-error { background: #ff3b3010; color: var(--danger); border: 1px solid #ff3b3030; }
@@ -52,6 +53,7 @@
             <div class="form-group">
                 <label>Logo 地址（可选）</label>
                 <input type="url" id="icon" placeholder="https://example.com/logo.png">
+                <div class="form-hint">留空将自动获取网站图标，也可填写 Logo 图片链接。</div>
             </div>
             <div class="form-group">
                 <label>所属分类</label>

@@ -1,10 +1,12 @@
 package publicapi
 
 import (
+	"context"
 	"encoding/json"
 	"math"
 	"net/http"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -16,13 +18,19 @@ import (
 	"github.com/ch3nnn/webstack-go/pkg/tools"
 )
 
+type iconFetcher interface {
+	FetchSiteIcon(ctx context.Context, rawSiteURL string) (string, error)
+	FetchImageIcon(ctx context.Context, rawImageURL string) (string, error)
+}
+
 type Handler struct {
-	db     *gorm.DB
-	logger *log.Logger
+	db          *gorm.DB
+	logger      *log.Logger
+	iconFetcher iconFetcher
 }
 
 func NewHandler(db *gorm.DB, logger *log.Logger) *Handler {
-	return &Handler{db: db, logger: logger}
+	return &Handler{db: db, logger: logger, iconFetcher: tools.NewIconFetcher()}
 }
 
 func (h *Handler) SiteList(ctx *gin.Context) {
@@ -418,16 +426,7 @@ func (h *Handler) SubmitSite(ctx *gin.Context) {
 		UpdatedAt:   &now,
 	}
 
-	if req.Icon != "" {
-		if len(req.Icon) > 20 && req.Icon[:20] == "data:image/png;base64," {
-			sub.Icon = req.Icon[22:]
-		} else {
-			icon, err := tools.ResizeURLImgToBase64(req.Icon, 64, 64)
-			if err == nil && icon != "" {
-				sub.Icon = icon
-			}
-		}
-	}
+	sub.Icon = h.resolveSubmissionIcon(ctx.Request.Context(), req.Icon, req.URL)
 
 	if err := h.db.Create(&sub).Error; err != nil {
 		v1.HandleError(ctx, http.StatusInternalServerError, v1.ErrInternalServer, nil)
@@ -435,6 +434,36 @@ func (h *Handler) SubmitSite(ctx *gin.Context) {
 	}
 
 	v1.HandleSuccess(ctx, map[string]interface{}{"id": sub.ID, "status": "pending"})
+}
+
+// resolveSubmissionIcon 优先使用用户填写的图标，未填写时尝试自动抓取站点图标；抓取失败返回空值，不影响投稿保存。
+func (h *Handler) resolveSubmissionIcon(ctx context.Context, rawIcon, siteURL string) string {
+	rawIcon = strings.TrimSpace(rawIcon)
+	if rawIcon == "" {
+		if h.iconFetcher == nil {
+			return ""
+		}
+		icon, err := h.iconFetcher.FetchSiteIcon(ctx, siteURL)
+		if err == nil {
+			return icon
+		}
+		return ""
+	}
+	if strings.HasPrefix(strings.ToLower(rawIcon), "data:") {
+		icon, err := tools.DecodeDataURIIcon(rawIcon)
+		if err == nil {
+			return icon
+		}
+		return ""
+	}
+	if h.iconFetcher == nil {
+		return ""
+	}
+	icon, err := h.iconFetcher.FetchImageIcon(ctx, rawIcon)
+	if err == nil {
+		return icon
+	}
+	return ""
 }
 
 func (h *Handler) GetSiteConfig(ctx *gin.Context) {
