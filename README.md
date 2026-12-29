@@ -1,10 +1,8 @@
 # AI 大模型 API 导航站
 
-基于 [webstack-go](https://github.com/ch3nnn/webstack-go) 深度定制开发的 **AI / 大模型 API 服务商导航平台**，专为聚合、展示和评价大模型 API 中转服务商而设计。由 **新疆幻城网安科技有限责任公司** 维护运营。
+基于 [webstack-go](https://github.com/ch3nnn/webstack-go) 深度定制开发的 **AI / 大模型 API 服务商导航平台**，专为聚合、展示和评价大模型 API 中转服务商而设计。
 
 > **项目开源地址**：[https://github.com/yangqi1309134997-coder/free-model-links](https://github.com/yangqi1309134997-coder/free-model-links)
-
-> **算力支持**：本项目由 [新疆幻城网安公益大模型 API 中转站](https://api.iamhc.cn) 提供算力与接口测试支持。自研中转服务：[幻城 AI 中转站](https://api.hcnsec.cn)。成品网站演示请看这里 https://link.hcnsec.cn
 
 > 本项目在 webstack-go v2（Go + Gin + GORM + SQLite）基础上进行了大量功能增强和前端重构，保留了单二进制部署、零依赖（无需 MySQL/Redis）的轻量化优势。
 
@@ -66,7 +64,7 @@
   - 首页布局设置（每行卡片数、Hero 横幅、搜索框、顶部分类导航、精选/推荐区块、页脚开关）
   - 功能开关（网站语言、默认排序、匿名评分/评论/投稿）
   - 健康检查配置（启用开关、间隔、失败阈值、手动触发）
-  - 友情链接（JSON 配置，默认内置官方站/中转站/开源地址）
+  - 友情链接（JSON 配置，默认内置项目开源地址）
   - 广告管理（完整 CRUD、按广告位与状态筛选、投放时段管理）
 
 ### 技术特性
@@ -87,38 +85,41 @@
 
 ## 快速开始
 
-### 1. 二进制运行
-
-从 [Releases](https://github.com/ch3nnn/webstack-go/releases) 下载预编译二进制：
+### 1. 源码编译运行
 
 ```bash
-./webstack-go -conf config/prod.yml
-```
+# 1. 克隆本项目
+git clone https://github.com/Songatdawn/free-model-links.git
+cd free-model-links
 
-> **macOS 提示**：若提示“无法检查是否包含恶意软件”，请前往“系统设置 > 隐私与安全性 > 安全性”点击“仍然允许”。
-
-### 2. 源码编译运行
-
-```bash
-# 1. 安装依赖
+# 2. 安装依赖
 go mod tidy
 
-# 2. 编译
+# 3. 编译
 go build -o ./bin/server ./cmd/server
 
-# 3. 首次启动（自动生成 SQLite 数据库、表结构与内置 AI 分类）
-./bin/server -conf=config/prod.yml
+# 4. 生成并修改本地配置（基于 config/test.yml，至少修改 security.jwt.key；config/local.yml 已被忽略，请勿提交）
+cp config/test.yml config/local.yml
+
+# 5. 首次启动（自动生成 SQLite 数据库、表结构与内置 AI 分类）
+./bin/server -conf=config/local.yml
 ```
 
 默认监听 `0.0.0.0:8000`，浏览器访问 http://127.0.0.1:8000。
 
-### 3. Docker 运行
+> **说明**：请使用本项目源码编译或构建镜像，不要直接下载上游 webstack-go 的预编译二进制或镜像，以免部署成未清理的原版。
+
+### 2. Docker 运行
+
+在项目根目录构建本地镜像（先基于 `config/test.yml` 生成并修改 `config/local.yml`，构建时会打包到镜像的 `/data/app/config/local.yml` 供默认启动参数读取；该文件已被 `.gitignore` 忽略，请勿提交）：
 
 ```bash
+cp config/test.yml config/local.yml
+docker build -t free-model-links:latest --build-arg APP_RELATIVE_PATH=./cmd/server .
 docker run -i -t --restart always -p 8000:8000 \
   --name api-nav \
   -v ./data/storage:/data/app/storage \
-  ch3nnn/webstack-go:latest
+  free-model-links:latest
 ```
 
 或使用 Docker Compose：
@@ -126,13 +127,17 @@ docker run -i -t --restart always -p 8000:8000 \
 ```yaml
 services:
   api-nav:
+    build:
+      context: .
+      args:
+        APP_RELATIVE_PATH: ./cmd/server
+    image: free-model-links:latest
     stdin_open: true
     tty: true
     restart: always
     ports:
       - 8000:8000
     container_name: api-nav
-    image: ch3nnn/webstack-go:latest
     volumes:
       - ./data/storage:/data/app/storage
 ```
@@ -189,24 +194,29 @@ webstack-go/
 
 ## 主要配置文件
 
-`config/prod.yml` 示例：
+本地配置基于 `config/test.yml` 复制生成 `config/local.yml`（已被 `.gitignore` 忽略，请勿提交），并修改 `security.jwt.key`：
 
 ```yaml
-app:
-  name: api-nav
-  version: 2.0.0
-  env: prod
-
+env: local
 http:
-  addr: 0.0.0.0:8000
-
-jwt:
-  secret: your-secret-key-here   # 请修改！用于 JWT 签名
-  expiration: 86400              # Token 有效期（秒）
-
+  host: 0.0.0.0
+  port: 8000
+security:
+  jwt:
+    key: YOUR_STRONG_SECRET_HERE   # 请修改！用于 JWT 签名
+data:
+  db:
+    user:
+      driver: sqlite
+      dsn: storage/webstack-go.db?_busy_timeout=5000
 log:
-  level: info
-  filename: storage/logs/app.log
+  log_level: info
+  encoding: console
+  log_file_name: "./storage/logs/server.log"
+  max_backups: 30
+  max_age: 7
+  max_size: 1024
+  compress: true
 ```
 
 ---
@@ -260,13 +270,8 @@ go run ./cmd/gen
 
 ---
 
-## 维护方
+## 项目开源
 
-**新疆幻城网安科技有限责任公司**
-
-- 官网：[https://hcnsec.cn](https://hcnsec.cn)
-- 自研中转站：[https://api.hcnsec.cn](https://api.hcnsec.cn)
-- 公益大模型 API：[https://api.iamhc.cn](https://api.iamhc.cn)
 - 项目开源：[https://github.com/yangqi1309134997-coder/free-model-links](https://github.com/yangqi1309134997-coder/free-model-links)
 - 本项目作为 AI 大模型 API 导航平台，旨在帮助开发者高效发现和对接大模型 API 资源。
 

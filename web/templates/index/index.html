@@ -30,8 +30,8 @@
       "description": "{{ .ConfigSite.SiteDesc }}",
       "publisher": {
         "@type": "Organization",
-        "name": "{{ .ConfigSite.SiteCopyright }}",
-        "url": "https://hcnsec.cn"
+        "name": "{{ .ConfigSite.SiteCopyright }}"{{ if .ConfigSite.SiteURL }},
+        "url": "{{ .ConfigSite.SiteURL }}"{{ end }}
       }
     }
     </script>    {{ if .ConfigSite.SiteFavicon }}
@@ -57,7 +57,6 @@
         {{ end }}{{ end }}
     </nav>
     <div class="nav-actions">
-        <a href="https://api.iamhc.cn" target="_blank" rel="noopener" class="btn btn-primary btn-sm" style="background:var(--accent);color:#fff;">公益API</a>
         {{ if .ConfigSite.AllowSubmission }}
         <a href="/submit" class="btn btn-secondary btn-sm">{{ index .Lang "submit_site" }}</a>
         {{ end }}
@@ -251,8 +250,7 @@
     </div>
     {{ end }}
     <p style="text-align:center;margin:0;color:var(--text-tertiary);font-size:13px;">
-        &copy; 2024-2026 <a href="https://hcnsec.cn" target="_blank" rel="noopener" style="color:var(--text-secondary);text-decoration:none;">{{ .ConfigSite.SiteCopyright }}</a>
-        · <a href="https://api.hcnsec.cn" target="_blank" rel="noopener" style="color:var(--text-secondary);text-decoration:none;">幻城 AI 中转站</a>
+        &copy; 2024-2026 <span style="color:var(--text-secondary);">{{ .ConfigSite.SiteCopyright }}</span>
         · <a href="https://github.com/yangqi1309134997-coder/free-model-links" target="_blank" rel="noopener" style="color:var(--text-secondary);text-decoration:none;">项目开源</a>
         {{ if .ConfigSite.SiteRecord }} · <a href="{{ .ConfigSite.SiteURL }}" target="_blank" rel="noopener" style="color:var(--text-tertiary);">{{ .ConfigSite.SiteRecord }}</a>{{ end }}
     </p>

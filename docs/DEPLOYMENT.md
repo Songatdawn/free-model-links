@@ -3,46 +3,63 @@
 ## 环境要求
 
 - Go 1.22 或更高版本（源码编译时）
-- 或直接使用预编译的二进制文件 / Docker 镜像
+- 或使用 Docker 镜像（由本仓库源码构建）
 - 操作系统：Linux / macOS / Windows
 
 ---
 
 ## 方式一：二进制部署（推荐生产环境）
 
-### 1. 下载二进制
+### 1. 编译二进制
 
-从 [Releases](https://github.com/ch3nnn/webstack-go/releases) 下载对应平台的二进制文件。
+本项目不提供预编译二进制，请从本仓库源码编译（不要下载上游 webstack-go 的 Releases）：
+
+```bash
+git clone https://github.com/Songatdawn/free-model-links.git
+cd free-model-links
+go build -ldflags="-s -w" -o ./bin/server ./cmd/server
+```
 
 ### 2. 准备配置文件
 
-创建 `config/prod.yml`：
+基于仓库内的 `config/test.yml` 生成本地配置，并修改 `security.jwt.key` 为强随机字符串：
 
-```yaml
-app:
-  name: api-nav
-  version: 2.0.0
-  env: prod
-
-http:
-  addr: 0.0.0.0:8000
-
-jwt:
-  secret: YOUR_STRONG_SECRET_HERE   # 务必修改！
-  expiration: 86400
-
-log:
-  level: info
-  filename: storage/logs/app.log
+```bash
+cp config/test.yml config/local.yml
 ```
 
-> **安全提示**：`jwt.secret` 必须使用强随机字符串，否则存在 token 被伪造的风险。
+`config/local.yml` 示例（字段与 `config/test.yml` 一致，监听地址由 `http.host` 与 `http.port` 决定）：
+
+```yaml
+env: prod
+http:
+  host: 0.0.0.0
+  port: 8000
+security:
+  jwt:
+    key: YOUR_STRONG_SECRET_HERE   # 务必修改！
+data:
+  db:
+    user:
+      driver: sqlite
+      dsn: storage/webstack-go.db?_busy_timeout=5000
+log:
+  log_level: info
+  encoding: console
+  log_file_name: "./storage/logs/server.log"
+  max_backups: 30
+  max_age: 7
+  max_size: 1024
+  compress: true
+```
+
+> **安全提示**：`security.jwt.key` 必须使用强随机字符串，否则存在 token 被伪造的风险。`config/local.yml` 已被 `.gitignore` 忽略，请勿提交到仓库。
 
 ### 3. 启动服务
 
 ```bash
-chmod +x webstack-go
-./webstack-go -conf config/prod.yml
+chmod +x ./bin/server
+./bin/server -conf config/local.yml
 ```
 
 首次启动会自动创建 SQLite 数据库文件（默认位于 `storage/webstack-go.db`）及表结构。
@@ -60,7 +77,7 @@ After=network.target
 Type=simple
 User=www-data
 WorkingDirectory=/opt/api-nav
-ExecStart=/opt/api-nav/webstack-go -conf config/prod.yml
+ExecStart=/opt/api-nav/bin/server -conf config/local.yml
 Restart=on-failure
 RestartSec=5
 
@@ -81,8 +98,8 @@ sudo systemctl start api-nav
 ## 方式二：源码编译部署
 
 ```bash
-git clone https://github.com/ch3nnn/webstack-go.git
-cd webstack-go
+git clone https://github.com/Songatdawn/free-model-links.git
+cd free-model-links
 
 # 安装依赖
 go mod tidy
@@ -90,23 +107,30 @@ go mod tidy
 # 编译
 go build -o ./bin/server ./cmd/server
 
+# 生成本地配置并修改 security.jwt.key（config/local.yml 已被忽略，请勿提交）
+cp config/test.yml config/local.yml
+
 # 启动
-./bin/server -conf=config/prod.yml
+./bin/server -conf=config/local.yml
 ```
 
 ---
 
 ## 方式三：Docker 部署
 
-### 使用官方镜像
+### 使用本仓库源码构建镜像
+
+先在项目根目录基于 `config/test.yml` 生成并修改 `config/local.yml`（`config/local.yml` 已被 `.gitignore` 忽略，请勿提交；构建时会打包到镜像的 `/data/app/config/local.yml`，对应容器默认启动配置）：
 
 ```bash
+cp config/test.yml config/local.yml
+docker build -t free-model-links:latest --build-arg APP_RELATIVE_PATH=./cmd/server .
 docker run -d \
   --name api-nav \
   --restart always \
   -p 8000:8000 \
   -v $(pwd)/data/storage:/data/app/storage \
-  ch3nnn/webstack-go:latest
+  free-model-links:latest
 ```
 
 ### 使用 Docker Compose
@@ -116,7 +140,11 @@ version: "3.8"
 
 services:
   api-nav:
-    image: ch3nnn/webstack-go:latest
+    build:
+      context: .
+      args:
+        APP_RELATIVE_PATH: ./cmd/server
+    image: free-model-links:latest
     container_name: api-nav
     restart: always
     ports:
@@ -189,7 +217,7 @@ cp storage/webstack-go.db backup/webstack-go-$(date +%Y%m%d).db
 ```bash
 # 查找占用 8000 端口的进程
 lsof -i :8000
-# 或修改配置文件中的 http.addr 为其他端口
+# 或修改配置文件中的 http.port 为其他端口
 ```
 
 ### 2. 权限不足

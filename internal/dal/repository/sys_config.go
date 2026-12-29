@@ -7,19 +7,19 @@ import (
 )
 
 const (
-	DefaultAboutSite = "## 关于本站\n\n**AI 大模型 API 导航站** 是一个专注于聚合、展示与评价 **AI / 大模型 API 服务商** 的公益导航平台。我们精心收录了国内外各类大模型 API 中转站、官方平台、公益 API 与提供免费额度的服务商，帮助开发者快速发现、对比并接入最合适的模型资源。\n\n- 本站由 [新疆幻城网安科技有限责任公司](https://hcnsec.cn) 维护运营。\n- 站点算力支持：**[新疆幻城网安公益大模型 API 中转站](https://api.iamhc.cn)**。\n- 欢迎通过 **[幻城 AI 中转站](https://api.hcnsec.cn)** 体验我们的自有中转服务。\n\n> 本项目基于 [webstack-go](https://github.com/ch3nnn/webstack-go) 深度定制开发，遵循原项目许可证开源。如果你也是开发者，欢迎 star、fork 与二次开发。"
+	DefaultAboutSite = "## 关于本站\n\n**中转站点评** 是一个专注于聚合、展示与评价 **AI / 大模型 API 服务商** 的导航平台。我们精心收录了国内外各类大模型 API 中转站、官方平台、公益 API 与提供免费额度的服务商，帮助开发者快速发现、对比并接入最合适的模型资源。\n\n> 本项目基于 [webstack-go](https://github.com/ch3nnn/webstack-go) 深度定制开发，遵循原项目许可证开源。如果你也是开发者，欢迎 star、fork 与二次开发。"
 	DefaultAuthor    = `
 <div class="col-sm-4">
-    <div class="xe-widget xe-conversations box2 label-info" onclick="window.open('https://hcnsec.cn', '_blank')" data-toggle="tooltip" data-placement="bottom" title="" data-original-title="https://hcnsec.cn">
+    <div class="xe-widget xe-conversations box2 label-info">
         <div class="xe-comment-entry">
             <a class="xe-user-img">
                 <img src="/assets/static/index/images/favicon_global.png" class="img-circle" width="40">
             </a>
             <div class="xe-comment">
                 <a href="#" class="xe-user-name overflowClip_1">
-                    <strong>新疆幻城网安科技有限责任公司</strong>
+                    <strong>中转站点评</strong>
                 </a>
-                <p class="overflowClip_2">专注网络安全与 AI 技术服务</p>
+                <p class="overflowClip_2">AI 大模型 API 服务商导航</p>
             </div>
         </div>
     </div>
@@ -31,7 +31,7 @@ const (
             <br>
             <blockquote>
                 <p>
-                    本站是一个公益项目，而且是 <a href="https://github.com/yangqi1309134997-coder/free-model-links"> 开源 </a> 的。本站旨在帮助开发者高效发现和对接大模型 API 资源。如果你有更好的想法或合作意向，欢迎访问我们的官网 <a href="https://hcnsec.cn">hcnsec.cn</a> 或体验自研中转站 <a href="https://api.hcnsec.cn">api.hcnsec.cn</a> 联系交流。
+                    中转站点评是一个专注于聚合、展示与评价 AI 大模型 API 服务商的导航平台，旨在帮助开发者高效发现和对接大模型 API 资源。项目开源地址：<a href="https://github.com/yangqi1309134997-coder/free-model-links">free-model-links</a>。
                 </p>
             </blockquote>
         </div>
@@ -39,10 +39,10 @@ const (
     <br>
 </div>
 `
-	DefaultSiteTitle     = "AI 大模型 API 导航站 - 免费模型链接导航"
+	DefaultSiteTitle     = "中转站点评"
 	DefaultSiteKeyword   = "AI导航,大模型导航,API中转站,免费API,大模型API,LLM导航,模型导航,公益API,免费模型,国内模型导航,国外模型导航"
 	DefaultSiteDesc      = "聚合国内外优质 AI 大模型 API 服务商，涵盖免费额度、公益中转、大厂官方与国内外模型，一站发现最合适的模型资源。"
-	DefaultSiteCopyright = "新疆幻城网安科技有限责任公司"
+	DefaultSiteCopyright = "中转站点评"
 	DefaultLogoBase64 = "iVBORw0KGgoAAAANSUhEUgAAAMgAAACjCAYAAADPa1EHAADD7UlEQVR42oz9daAsV5X+D3/WLunuo9fj7u6BIIFgE0LQgUFmsEGGwV0HBgn2RQcZbPDB3RNC" +
 		"EkhCEkLc3ZN7k3vv8dNWVXv9/ijbu7rvvG9mQpJzzj3dXVV777We9Yhs27ZVRQRVBQQAVYuIoEj+f5J/T4H8f2zxkxR/RspvUP+W8t8VJP8ZEfLXUYrfr6ja" +
 		"4o/XP1P+lf+oYiR/bdH8l6po/ueL35O/Bqgt3k/1O4qfK38ZVH8u/5JWP1P+tyCIca+HOu/DFF+vP7m6b7b8ecr3JdXnU8CIqS+Q2vq6IMW/59dVi0um3gtI" +

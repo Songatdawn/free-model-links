@@ -125,9 +125,6 @@ func (s *service) Index(ctx context.Context) (*v1.IndexResp, error) {
 	// 若数据库为空则提供默认友情链接
 	if len(friendLinks) == 0 {
 		friendLinks = []v1.FriendLink{
-			{Name: "幻城网安科技", URL: "https://hcnsec.cn", Desc: "新疆幻城网安科技有限责任公司官网"},
-			{Name: "幻城 AI 中转站", URL: "https://api.hcnsec.cn", Desc: "幻城自研 AI 大模型 API 中转站"},
-			{Name: "公益大模型 API 分发", URL: "https://api.iamhc.cn", Desc: "公益大模型 API 分发平台"},
 			{Name: "项目开源地址", URL: "https://github.com/yangqi1309134997-coder/free-model-links", Desc: "本项目 GitHub 开源仓库"},
 		}
 	}

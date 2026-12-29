@@ -43,10 +43,8 @@
                         <div class="row">
                             <div class="col-sm-12" id="website">
                                 <blockquote>
-                                    <p>AI 大模型 API 导航站，汇聚优质的大模型 API 中转服务商，帮助开发者快速找到合适的 API 资源。</p>
-                                    <p>本站由新疆幻城网安科技有限责任公司维护运营，致力于为开发者提供便捷的 API 服务检索体验。</p>
-                                    <p>自研中转服务：<a href="https://api.hcnsec.cn" target="_blank" rel="noopener">幻城 AI 中转站</a> ｜ 项目开源：<a href="https://github.com/yangqi1309134997-coder/free-model-links" target="_blank" rel="noopener">GitHub 开源地址</a></p>
-                                    <p>算力支持：<a href="https://api.iamhc.cn" target="_blank" rel="noopener">新疆幻城网安公益大模型 API 中转站</a></p>
+                                    <p>中转站点评是一个专注于聚合、展示与评价 AI 大模型 API 服务商的导航平台，帮助开发者快速发现和对接合适的模型资源。</p>
+                                    <p>项目开源：<a href="https://github.com/yangqi1309134997-coder/free-model-links" target="_blank" rel="noopener">GitHub 开源地址</a></p>
                                 </blockquote>
                             </div>
                         </div>
@@ -54,21 +52,14 @@
                         <div class="row">
                             <div class="col-sm-12" id="about">
                                 <div class="col-sm-4">
-                                    <div
-                                            class="xe-widget xe-conversations box2 label-info"
-                                            onclick="window.open('https://hcnsec.cn', '_blank')"
-                                            data-toggle="tooltip"
-                                            data-placement="bottom"
-                                            title=""
-                                            data-original-title="https://hcnsec.cn"
-                                    >
+                                    <div class="xe-widget xe-conversations box2 label-info">
                                         <div class="xe-comment-entry">
                                             <a class="xe-user-img">
                                                 <img src="/assets/static/index/images/favicon_global.png" class="img-circle" width="40"/>
                                             </a>
                                             <div class="xe-comment">
-                                                <a href="#" class="xe-user-name overflowClip_1"><strong>新疆幻城网安科技有限责任公司</strong></a>
-                                                <p class="overflowClip_2">专注网络安全与技术服务</p>
+                                                <a href="#" class="xe-user-name overflowClip_1"><strong>中转站点评</strong></a>
+                                                <p class="overflowClip_2">AI 大模型 API 服务商导航</p>
                                             </div>
                                         </div>
                                     </div>
@@ -79,7 +70,7 @@
                                             <br/>
                                             <blockquote>
                                                 <p>
-                                                    新疆幻城网安科技有限责任公司致力于提供优质的网络安全与 AI 技术服务。本站作为 AI 大模型 API 导航平台，旨在帮助开发者高效发现和对接大模型 API 资源。如有合作意向，欢迎访问我们的官网 <a href="https://hcnsec.cn">hcnsec.cn</a> 或自研中转站 <a href="https://api.hcnsec.cn">api.hcnsec.cn</a> 联系交流。
+                                                    中转站点评是一个专注于聚合、展示与评价 AI 大模型 API 服务商的导航平台，旨在帮助开发者高效发现和对接大模型 API 资源。项目开源地址：<a href="https://github.com/yangqi1309134997-coder/free-model-links">free-model-links</a>。
                                                 </p>
                                             </blockquote>
                                         </div>
@@ -100,7 +91,7 @@
             <div class="footer-inner">
                 <div class="footer-text">
                     &copy; 2024-2026
-                    <a href="https://hcnsec.cn" target="_blank"><strong>新疆幻城网安科技有限责任公司</strong></a>
+                    <span class="site-copyright">中转站点评</span>
                 </div>
                 <div class="go-up">
                     <a href="#" rel="go-top">
@@ -122,10 +113,10 @@
     $(document).ready(function () {
         // Load site config for copyright
         fetch('/api/site-config').then(r=>r.json()).then(c=>{
-            var copyright = c.site_copyright || '新疆幻城网安科技有限责任公司';
+            var copyright = c.site_copyright || '中转站点评';
             document.getElementById('meta-author').setAttribute('content', copyright);
-            var footerLink = document.querySelector('.main-footer a');
-            if(footerLink) footerLink.textContent = copyright;
+            var footerCopyright = document.querySelector('.main-footer .site-copyright');
+            if(footerCopyright) footerCopyright.textContent = copyright;
         }).catch(function(){});
 
         AjaxForm(
